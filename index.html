@@ -224,64 +224,142 @@
             color: #666;
             margin: 6px 0 10px;
         }
+
+        .notice-box { background:#eef6ff; border:1px solid #cfe2ff; border-radius:8px; padding:12px; margin-bottom:18px; font-size:13px; line-height:1.55; color:#334; }
+        .guide-box { background:#fff8e6; border:1px solid #f0d98a; border-radius:8px; padding:12px; margin-bottom:18px; font-size:13px; line-height:1.55; }
+        .guide-box strong { display:block; margin-bottom:4px; }
+        .action-row { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 16px; }
+        .action-row button, .file-label { flex:1 1 120px; text-align:center; box-sizing:border-box; }
+        .btn-secondary { background:#6c757d; }
+        .btn-secondary:hover { background:#5a6268; }
+        .btn-export { background:#198754; }
+        .btn-export:hover { background:#157347; }
+        .file-label { padding:10px; font-size:14px; background:#6f42c1; color:white; border-radius:5px; cursor:pointer; }
+        .file-label:hover { background:#59359a; }
+        #restoreFile { display:none; }
+        @media (max-width: 480px) {
+            body { padding:14px; max-width:100%; }
+            h2 { font-size:21px; }
+            .daily-summary { padding:10px; gap:8px; }
+            .record-date, .daily-summary .record-pay { font-size:14px; }
+            .wage-item { align-items:flex-start; gap:8px; }
+            .wage-item > div { display:flex; flex-direction:column; gap:5px; }
+            .wage-item .btn-delete, .wage-item .btn-small { margin-left:0; }
+        }
+
+        .app-header { margin: 4px 0 18px; }
+        .app-header h1 { margin:0 0 6px; font-size:28px; letter-spacing:-0.5px; }
+        .app-header p { margin:0; color:#6c757d; font-size:14px; line-height:1.5; }
+        .main-card, .primary-card, .utility-card { margin-bottom:18px; padding:18px; border:1px solid #e5e7eb; border-radius:12px; background:#fff; box-sizing:border-box; }
+        .main-card h2, .primary-card h2, .utility-card h2 { margin:0 0 16px; font-size:19px; }
+        .primary-card { border-color:#dbeafe; background:#f8fbff; }
+        .subsection { border-top:1px dashed #d1d5db; padding-top:14px; }
+        .subsection h3 { margin:0 0 12px; font-size:15px; }
+        .time-inputs { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+        .time-inputs input { width:100%; box-sizing:border-box; }
+        .helper-text { color:#777; margin-top:5px; line-height:1.5; font-size:12px; }
+        .total-pay-card { display:flex; justify-content:space-between; align-items:center; padding:14px 16px; margin:2px 0 14px; border-radius:10px; background:#f0fdf4; }
+        .total-pay-card span { color:#4b5563; font-size:14px; }
+        .total-pay-card strong { color:#198754; font-size:21px; }
+        .compact-actions { justify-content:flex-end; margin-top:10px; }
+        .compact-actions button { flex:0 1 auto; font-size:13px; padding:8px 12px; }
+        details { margin-top:12px; }
+        details summary { cursor:pointer; font-weight:700; padding:8px 0; color:#374151; }
+        .details-section { border-top:1px solid #eee; padding-top:8px; }
+        .utility-card { margin-top:26px; background:#fafafa; }
+        .utility-card .notice-box { margin:0 0 10px; }
+        @media (max-width:480px) {
+            .main-card, .primary-card, .utility-card { padding:14px; border-radius:10px; }
+            .app-header h1 { font-size:25px; }
+            .total-pay-card strong { font-size:19px; }
+        }
     </style>
 </head>
 
 <body>
 
-    <h2>일일 근무 기록</h2>
+    <header class="app-header">
+        <h1>급여 기록</h1>
+        <p>시급별 근무시간과 예상 급여를 간단하게 기록하세요.</p>
+    </header>
 
-    <div class="input-group">
-        <label>시급 종류 선택:</label>
-        <select id="wageType"></select>
-    </div>
-    <div class="input-group">
-        <label>날짜:</label>
-        <input type="date" id="workDate">
-    </div>
-    <div class="input-group">
-        <label>근무 시간 (시간):</label>
-        <input type="number" id="workHours" placeholder="예: 4" step="0.5">
-    </div>
-    <button id="saveBtn" onclick="saveData()" style="width: 100%;">근무 기록 저장</button>
+    <div class="guide-box"><strong>처음 사용하시나요?</strong> 아래의 ‘※ 시급 등록 · 관리’에서 시급을 먼저 등록한 뒤 근무 기록을 입력하면 됩니다.</div>
 
-    <hr>
-
-    <h2>급여 내역 조회</h2>
-    <div class="input-group">
-        <label>조회할 월 선택:</label>
-        <input type="month" id="viewMonth" onchange="updateView()">
-    </div>
-
-    <h3 style="margin-top: 0;">총 급여: <span id="resultArea" style="color: #28a745;">0 원</span></h3>
-
-    <h3 style="margin-bottom: 5px;">월별 근무 내역</h3>
-    <p class="monthly-summary-note">날짜별 시급 종류와 근무시간을 한눈에 확인할 수 있습니다. 표가 넓으면 좌우로 스크롤하세요.</p>
-    <div id="monthlySummary" class="monthly-summary-wrap"></div>
-
-    <h3 style="margin-bottom: 10px;">상세 내역</h3>
-    <!-- 그룹화된 내역이 출력될 영역 -->
-    <div id="recordList"></div>
-
-    <hr>
-
-    <div class="settings-box">
-        <h3>⚙️ 시급 목록 관리</h3>
-        <div id="wageSettingsList" style="margin-bottom: 15px;"></div>
-
-        <div style="border-top: 1px dashed #ccc; padding-top: 15px;">
-            <h4>새로운 시급 추가</h4>
-            <div class="input-group">
-                <label>시급 명칭 (예: 주간, 야간, 카페 등):</label>
-                <input type="text" id="newWageName" placeholder="명칭 입력">
-            </div>
-            <div class="input-group">
-                <label>시급 금액 (원):</label>
-                <input type="number" id="newWageAmount" placeholder="예: 10000">
-            </div>
-            <button class="btn-add" onclick="addWageSetting()" style="width: 100%;">+ 시급 추가하기</button>
+    <section class="main-card">
+        <h2>근무 기록</h2>
+        <div class="input-group">
+            <label>시급 종류</label>
+            <select id="wageType"></select>
         </div>
-    </div>
+        <div class="input-group">
+            <label>날짜</label>
+            <input type="date" id="workDate">
+        </div>
+        <div class="input-group">
+            <label>근무 시간</label>
+            <div class="time-inputs">
+                <input type="number" id="workHours" placeholder="시간" min="0" step="1">
+                <input type="number" id="workMinutes" placeholder="분" min="0" max="59" step="1">
+            </div>
+            <small class="helper-text">예: 1시간 30분 → 1 / 30 · 45분 → 0 / 45</small>
+        </div>
+        <button id="saveBtn" onclick="saveData()" style="width: 100%;">근무 기록 저장</button>
+    </section>
+
+    <section class="main-card">
+        <div class="section-heading-row">
+            <h2>월별 근무 내역</h2>
+        </div>
+        <div class="input-group">
+            <label>조회할 월</label>
+            <input type="month" id="viewMonth" onchange="updateView()">
+        </div>
+        <div class="total-pay-card">
+            <span>예상 총 급여</span>
+            <strong id="resultArea">0 원</strong>
+        </div>
+        <p class="monthly-summary-note">날짜·요일별로 각 시급의 근무시간을 확인할 수 있습니다. 표가 넓으면 좌우로 스크롤하세요.</p>
+        <div id="monthlySummary" class="monthly-summary-wrap"></div>
+        <div class="action-row compact-actions">
+            <button class="btn-export" onclick="exportMonthlyCSV()">CSV 내보내기</button>
+        </div>
+        <details class="details-section" open>
+            <summary>날짜별 상세 내역</summary>
+            <div id="recordList"></div>
+        </details>
+    </section>
+
+    <section class="settings-box primary-card">
+        <h2>※ 시급 등록 · 관리</h2>
+        <div id="wageSettingsList" style="margin-bottom: 15px;"></div>
+        <div class="subsection">
+            <h3>새로운 시급 추가</h3>
+            <div class="input-group">
+                <label>시급 명칭</label>
+                <input type="text" id="newWageName" placeholder="예: 주간, 야간, 카페 등">
+            </div>
+            <div class="input-group">
+                <label>시급 금액 (원)</label>
+                <input type="number" id="newWageAmount" placeholder="예: 15000" step="1000" min="0">
+            </div>
+            <button class="btn-add" onclick="addWageSetting()" style="width: 100%;">+ 시급 추가</button>
+        </div>
+    </section>
+
+
+    <section class="settings-box utility-card">
+        <h2>데이터 관리</h2>
+        <div class="notice-box"><strong>🔒 이 기기에만 저장됩니다.</strong><br>근무 기록과 시급 설정은 현재 브라우저의 local storage에 저장되며 서버로 전송되지 않습니다.</div>
+        <details>
+            <summary>백업 · 복원</summary>
+            <p class="helper-text">기기를 바꾸거나 브라우저 데이터를 삭제하기 전에 JSON 파일로 전체 데이터를 백업할 수 있습니다.</p>
+            <div class="action-row" style="margin-bottom:0;">
+                <button class="btn-secondary" onclick="exportBackupJSON()">JSON 백업</button>
+                <label class="file-label" for="restoreFile">JSON 불러오기</label>
+                <input type="file" id="restoreFile" accept="application/json,.json" onchange="restoreBackupJSON(event)">
+            </div>
+        </details>
+    </section>
 
     <script>
         let editTargetId = null;
@@ -342,7 +420,7 @@
                     <div class="wage-item">
                         <span><strong>${setting.name}</strong> : ${setting.amount.toLocaleString()}원</span>
                         <div>
-                            <button class="btn-small btn-edit" onclick="renameWageSetting(${index})">이름 수정</button>
+                            <button class="btn-small btn-edit" onclick="editWageSetting(${index})">수정</button>
                             <button class="btn-delete" onclick="deleteWageSetting(${index})">삭제</button>
                         </div>
                     </div>
@@ -368,38 +446,43 @@
             loadWageSettings();
         }
 
-        function renameWageSetting(index) {
+        function editWageSetting(index) {
             let settings = JSON.parse(localStorage.getItem('wageSettings')) || [];
             const setting = settings[index];
             if (!setting) return;
 
-            const newName = prompt("새 시급 명칭을 입력해 주세요.", setting.name);
+            const newName = prompt("시급 명칭을 입력해 주세요.", setting.name);
             if (newName === null) return;
-
             const trimmedName = newName.trim();
-            if (!trimmedName) {
-                alert("시급 명칭은 비워둘 수 없습니다.");
-                return;
-            }
+            if (!trimmedName) { alert("시급 명칭은 비워둘 수 없습니다."); return; }
+
+            const newAmountText = prompt("시급 금액을 입력해 주세요.", setting.amount);
+            if (newAmountText === null) return;
+            const newAmount = parseInt(newAmountText.replace(/,/g, ''), 10);
+            if (!Number.isFinite(newAmount) || newAmount <= 0) { alert("올바른 시급 금액을 입력해 주세요."); return; }
 
             const oldName = setting.name;
-            const amount = setting.amount;
-            settings[index].name = trimmedName;
+            const oldAmount = Number(setting.amount);
+            settings[index] = { name: trimmedName, amount: newAmount };
             localStorage.setItem('wageSettings', JSON.stringify(settings));
 
-            // 기존 근무 기록 중 같은 시급명/금액을 사용한 기록도 새 이름으로 변경합니다.
-            // 시간, 시급 금액, 급여 계산값은 변경하지 않습니다.
-            let records = JSON.parse(localStorage.getItem('salaryRecords')) || [];
-            records.forEach(record => {
-                if (record.wageName === oldName && Number(record.wageAmount) === Number(amount)) {
-                    record.wageName = trimmedName;
-                }
-            });
-            localStorage.setItem('salaryRecords', JSON.stringify(records));
+            // 과거 기록은 기본적으로 보존합니다. 사용자가 원할 때만 같은 시급의 과거 기록도 변경합니다.
+            const applyPast = confirm("기존 근무 기록에도 이 변경을 적용할까요?\n\n확인: 과거 기록의 시급명/금액도 변경(급여 재계산)\n취소: 과거 기록은 당시 시급 그대로 보존");
+            if (applyPast) {
+                let records = JSON.parse(localStorage.getItem('salaryRecords')) || [];
+                records.forEach(record => {
+                    if (record.wageName === oldName && Number(record.wageAmount) === oldAmount) {
+                        record.wageName = trimmedName;
+                        record.wageAmount = newAmount;
+                        record.dailyPay = newAmount * Number(record.hours || 0);
+                    }
+                });
+                localStorage.setItem('salaryRecords', JSON.stringify(records));
+            }
 
             loadWageSettings();
             updateView();
-            alert("시급 명칭이 수정되었습니다.");
+            alert(applyPast ? "시급 설정과 기존 기록이 수정되었습니다." : "시급 설정이 수정되었습니다. 기존 기록은 그대로 보존됩니다.");
         }
 
         function deleteWageSetting(index) {
@@ -413,12 +496,15 @@
         function saveData() {
             const settingsIndex = document.getElementById('wageType').value;
             const date = document.getElementById('workDate').value;
-            const hours = document.getElementById('workHours').value;
+            const hoursInput = document.getElementById('workHours').value;
+            const minutesInput = document.getElementById('workMinutes').value;
+            const hours = (parseFloat(hoursInput) || 0) + (parseInt(minutesInput) || 0) / 60;
 
             let settings = JSON.parse(localStorage.getItem('wageSettings')) || [];
 
             if (settings.length === 0) { alert("먼저 시급을 추가해 주세요."); return; }
-            if (!date || !hours) { alert("날짜와 근무 시간을 정확히 입력해 주세요."); return; }
+            if (!date || hours <= 0) { alert("날짜와 근무 시간을 정확히 입력해 주세요."); return; }
+            if ((parseInt(minutesInput) || 0) < 0 || (parseInt(minutesInput) || 0) > 59) { alert("분은 0~59 사이로 입력해 주세요."); return; }
 
             const selectedWage = settings[settingsIndex];
             const dailyPay = selectedWage.amount * parseFloat(hours);
@@ -456,6 +542,7 @@
             localStorage.setItem('salaryRecords', JSON.stringify(records));
             updateView();
             document.getElementById('workHours').value = '';
+            document.getElementById('workMinutes').value = '';
         }
 
         function deleteRecord(id) {
@@ -472,7 +559,9 @@
             if (!record) return;
 
             document.getElementById('workDate').value = record.date;
-            document.getElementById('workHours').value = record.hours;
+            const totalMinutes = Math.round(parseFloat(record.hours) * 60);
+            document.getElementById('workHours').value = Math.floor(totalMinutes / 60) || '';
+            document.getElementById('workMinutes').value = totalMinutes % 60 || '';
 
             const selectElement = document.getElementById('wageType');
             let matched = false;
@@ -513,6 +602,93 @@
             const parts = dateStr.split('-').map(Number);
             const date = new Date(parts[0], parts[1] - 1, parts[2]);
             return days[date.getDay()];
+        }
+
+        function formatHours(hours) {
+            const totalMinutes = Math.round(Number(hours || 0) * 60);
+            const h = Math.floor(totalMinutes / 60);
+            const m = totalMinutes % 60;
+            if (h && m) return `${h}시간 ${m}분`;
+            if (h) return `${h}시간`;
+            return `${m}분`;
+        }
+
+        function downloadTextFile(filename, content, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        }
+
+        function exportBackupJSON() {
+            const data = {
+                version: 1,
+                exportedAt: new Date().toISOString(),
+                wageSettings: JSON.parse(localStorage.getItem('wageSettings')) || [],
+                salaryRecords: JSON.parse(localStorage.getItem('salaryRecords')) || []
+            };
+            const date = new Date().toISOString().slice(0, 10);
+            downloadTextFile(`salary-backup-${date}.json`, JSON.stringify(data, null, 2), 'application/json;charset=utf-8');
+        }
+
+        function restoreBackupJSON(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (!Array.isArray(data.wageSettings) || !Array.isArray(data.salaryRecords)) {
+                        throw new Error('지원하지 않는 백업 형식');
+                    }
+                    if (!confirm(`백업 파일의 시급 설정 ${data.wageSettings.length}개와 근무 기록 ${data.salaryRecords.length}건으로 현재 데이터를 교체할까요?\n\n현재 데이터가 덮어써지므로 필요하면 먼저 JSON 백업을 받아두세요.`)) return;
+                    localStorage.setItem('wageSettings', JSON.stringify(data.wageSettings));
+                    localStorage.setItem('salaryRecords', JSON.stringify(data.salaryRecords));
+                    migrateOldRecords();
+                    loadWageSettings();
+                    updateView();
+                    alert('백업 데이터를 불러왔습니다.');
+                } catch (err) {
+                    alert('백업 파일을 읽을 수 없습니다. 이 사이트에서 내보낸 JSON 파일인지 확인해 주세요.');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function csvEscape(value) {
+            const text = String(value ?? '');
+            return `"${text.replace(/"/g, '""')}"`;
+        }
+
+        function exportMonthlyCSV() {
+            const selectedMonth = document.getElementById('viewMonth').value;
+            if (!selectedMonth) { alert('조회할 월을 선택해 주세요.'); return; }
+            const records = (JSON.parse(localStorage.getItem('salaryRecords')) || [])
+                .filter(r => r.date && r.date.startsWith(selectedMonth))
+                .sort((a,b) => a.date.localeCompare(b.date));
+            if (!records.length) { alert('선택한 월의 근무 기록이 없습니다.'); return; }
+
+            const rows = [['날짜','요일','시급 명칭','시급 금액','근무 시간','근무 분','급여']];
+            records.forEach(r => {
+                rows.push([
+                    r.date,
+                    getKoreanWeekday(r.date),
+                    r.wageName || '지정 안됨',
+                    Number(r.wageAmount || r.wage || 0),
+                    formatHours(r.hours),
+                    Math.round(Number(r.hours || 0) * 60),
+                    Math.round(Number(r.dailyPay || 0))
+                ]);
+            });
+            const csv = '\uFEFF' + rows.map(row => row.map(csvEscape).join(',')).join('\r\n');
+            downloadTextFile(`salary-${selectedMonth}.csv`, csv, 'text/csv;charset=utf-8');
         }
 
         // View 업데이트 로직 (Grouping 적용)
@@ -584,7 +760,7 @@
                     summaryHTML += `<tr><td>${shortDate} (${getKoreanWeekday(date)})</td>`;
                     wageColumns.forEach(w => {
                         const h = hoursByWage[w.key] || 0;
-                        summaryHTML += `<td>${h ? `${h}시간` : '-'}</td>`;
+                        summaryHTML += `<td>${h ? formatHours(h) : '-'}</td>`;
                     });
                     summaryHTML += `<td>${dailyTotal.toLocaleString()}원</td></tr>`;
                 });
@@ -592,7 +768,7 @@
                 summaryHTML += `</tbody><tfoot><tr><td>합계</td>`;
                 wageColumns.forEach(w => {
                     const h = totalHoursByWage[w.key] || 0;
-                    summaryHTML += `<td>${h ? `${h}시간` : '-'}</td>`;
+                    summaryHTML += `<td>${h ? formatHours(h) : '-'}</td>`;
                 });
                 summaryHTML += `<td>${total.toLocaleString()}원</td></tr></tfoot></table>`;
             } else {
@@ -637,7 +813,7 @@
                                 </div>
                             </div>
                             <div class="record-detail">
-                                <span>${record.hours}시간 (시급: ${parseInt(displayAmount).toLocaleString()}원)</span>
+                                <span>${formatHours(record.hours)} (시급: ${parseInt(displayAmount).toLocaleString()}원)</span>
                                 <span class="record-pay">${record.dailyPay.toLocaleString()}원</span>
                             </div>
                         </div>
