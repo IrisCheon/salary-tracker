@@ -187,6 +187,43 @@
             justify-content: space-between;
             margin-top: 5px;
         }
+
+        /* 월별 근무 요약 표 */
+        .monthly-summary-wrap {
+            margin: 15px 0 25px;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        .monthly-summary-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            background: #fff;
+            white-space: nowrap;
+        }
+        .monthly-summary-table th,
+        .monthly-summary-table td {
+            border: 1px solid #ddd;
+            padding: 8px 6px;
+            text-align: center;
+        }
+        .monthly-summary-table th {
+            background: #f1f3f5;
+            font-weight: bold;
+        }
+        .monthly-summary-table td:first-child {
+            font-weight: bold;
+        }
+        .monthly-summary-table tfoot td {
+            background: #f8f9fa;
+            font-weight: bold;
+            border-top: 2px solid #aaa;
+        }
+        .monthly-summary-note {
+            font-size: 12px;
+            color: #666;
+            margin: 6px 0 10px;
+        }
     </style>
 </head>
 
@@ -218,6 +255,11 @@
 
     <h3 style="margin-top: 0;">총 급여: <span id="resultArea" style="color: #28a745;">0 원</span></h3>
 
+    <h3 style="margin-bottom: 5px;">월별 근무 내역</h3>
+    <p class="monthly-summary-note">날짜별 시급 종류와 근무시간을 한눈에 확인할 수 있습니다. 표가 넓으면 좌우로 스크롤하세요.</p>
+    <div id="monthlySummary" class="monthly-summary-wrap"></div>
+
+    <h3 style="margin-bottom: 10px;">상세 내역</h3>
     <!-- 그룹화된 내역이 출력될 영역 -->
     <div id="recordList"></div>
 
@@ -429,6 +471,13 @@
             }
         }
 
+        function getKoreanWeekday(dateStr) {
+            const days = ['일', '월', '화', '수', '목', '금', '토'];
+            const parts = dateStr.split('-').map(Number);
+            const date = new Date(parts[0], parts[1] - 1, parts[2]);
+            return days[date.getDay()];
+        }
+
         // View 업데이트 로직 (Grouping 적용)
         function updateView() {
             const selectedMonth = document.getElementById('viewMonth').value;
@@ -454,6 +503,66 @@
             // 2. 날짜 최신순 정렬 (Descending)
             const sortedDates = Object.keys(groupedData).sort((a, b) => new Date(b) - new Date(a));
 
+            // 월별 요약 표: 해당 월 기록에 실제로 등장한 시급 종류를 자동 집계
+            const monthRecords = records.filter(record => record.date.startsWith(selectedMonth));
+            const wageMap = new Map();
+            monthRecords.forEach(record => {
+                const name = record.wageName || '지정 안됨';
+                const amount = Number(record.wageAmount || record.wage || 0);
+                const key = `${name}__${amount}`;
+                if (!wageMap.has(key)) wageMap.set(key, { key, name, amount });
+            });
+            const wageColumns = Array.from(wageMap.values()).sort((a, b) => a.amount - b.amount || a.name.localeCompare(b.name));
+
+            let summaryHTML = '';
+            if (monthRecords.length > 0) {
+                summaryHTML += `<table class="monthly-summary-table"><thead><tr><th>날짜</th>`;
+                wageColumns.forEach(w => {
+                    const label = w.amount ? `${w.name}<br>(${w.amount.toLocaleString()}원)` : w.name;
+                    summaryHTML += `<th>${label}</th>`;
+                });
+                summaryHTML += `<th>일 급여</th></tr></thead><tbody>`;
+
+                const totalHoursByWage = {};
+                wageColumns.forEach(w => totalHoursByWage[w.key] = 0);
+
+                [...sortedDates].reverse().forEach(date => {
+                    const dayRecords = groupedData[date];
+                    const dailyTotal = dayRecords.reduce((sum, r) => sum + Number(r.dailyPay || 0), 0);
+                    const hoursByWage = {};
+                    wageColumns.forEach(w => hoursByWage[w.key] = 0);
+
+                    dayRecords.forEach(r => {
+                        const name = r.wageName || '지정 안됨';
+                        const amount = Number(r.wageAmount || r.wage || 0);
+                        const key = `${name}__${amount}`;
+                        const hours = Number(r.hours || 0);
+                        if (hoursByWage[key] === undefined) hoursByWage[key] = 0;
+                        hoursByWage[key] += hours;
+                        if (totalHoursByWage[key] === undefined) totalHoursByWage[key] = 0;
+                        totalHoursByWage[key] += hours;
+                    });
+
+                    const shortDate = date.slice(5).replace('-', '/');
+                    summaryHTML += `<tr><td>${shortDate} (${getKoreanWeekday(date)})</td>`;
+                    wageColumns.forEach(w => {
+                        const h = hoursByWage[w.key] || 0;
+                        summaryHTML += `<td>${h ? `${h}시간` : '-'}</td>`;
+                    });
+                    summaryHTML += `<td>${dailyTotal.toLocaleString()}원</td></tr>`;
+                });
+
+                summaryHTML += `</tbody><tfoot><tr><td>합계</td>`;
+                wageColumns.forEach(w => {
+                    const h = totalHoursByWage[w.key] || 0;
+                    summaryHTML += `<td>${h ? `${h}시간` : '-'}</td>`;
+                });
+                summaryHTML += `<td>${total.toLocaleString()}원</td></tr></tfoot></table>`;
+            } else {
+                summaryHTML = '<p style="color: #777; font-size: 14px;">해당 월의 근무 기록이 없습니다.</p>';
+            }
+            document.getElementById('monthlySummary').innerHTML = summaryHTML;
+
             let listHTML = '';
 
             // 3. HTML Rendering: 그룹화된 데이터를 기반으로 아코디언 UI 생성
@@ -466,7 +575,7 @@
                     <div class="daily-group">
                         <!-- 아코디언 헤더 (클릭 시 Toggle) -->
                         <div class="daily-summary" onclick="toggleDetails('${date}')">
-                            <span class="record-date">${date} <span style="font-weight:normal; font-size:13px; color:#555;">(${dayRecords.length}건)</span></span>
+                            <span class="record-date">${date} (${getKoreanWeekday(date)}) <span style="font-weight:normal; font-size:13px; color:#555;">· ${dayRecords.length}건</span></span>
                             <span>
                                 <span class="record-pay">${dailyTotal.toLocaleString()}원</span>
                                 <span class="toggle-icon" id="icon-${date}">▼</span>
