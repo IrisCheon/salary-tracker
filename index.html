@@ -341,7 +341,10 @@
                 listElement.innerHTML += `
                     <div class="wage-item">
                         <span><strong>${setting.name}</strong> : ${setting.amount.toLocaleString()}원</span>
-                        <button class="btn-delete" onclick="deleteWageSetting(${index})">삭제</button>
+                        <div>
+                            <button class="btn-small btn-edit" onclick="renameWageSetting(${index})">이름 수정</button>
+                            <button class="btn-delete" onclick="deleteWageSetting(${index})">삭제</button>
+                        </div>
                     </div>
                 `;
             });
@@ -363,6 +366,40 @@
             document.getElementById('newWageName').value = '';
             document.getElementById('newWageAmount').value = '';
             loadWageSettings();
+        }
+
+        function renameWageSetting(index) {
+            let settings = JSON.parse(localStorage.getItem('wageSettings')) || [];
+            const setting = settings[index];
+            if (!setting) return;
+
+            const newName = prompt("새 시급 명칭을 입력해 주세요.", setting.name);
+            if (newName === null) return;
+
+            const trimmedName = newName.trim();
+            if (!trimmedName) {
+                alert("시급 명칭은 비워둘 수 없습니다.");
+                return;
+            }
+
+            const oldName = setting.name;
+            const amount = setting.amount;
+            settings[index].name = trimmedName;
+            localStorage.setItem('wageSettings', JSON.stringify(settings));
+
+            // 기존 근무 기록 중 같은 시급명/금액을 사용한 기록도 새 이름으로 변경합니다.
+            // 시간, 시급 금액, 급여 계산값은 변경하지 않습니다.
+            let records = JSON.parse(localStorage.getItem('salaryRecords')) || [];
+            records.forEach(record => {
+                if (record.wageName === oldName && Number(record.wageAmount) === Number(amount)) {
+                    record.wageName = trimmedName;
+                }
+            });
+            localStorage.setItem('salaryRecords', JSON.stringify(records));
+
+            loadWageSettings();
+            updateView();
+            alert("시급 명칭이 수정되었습니다.");
         }
 
         function deleteWageSetting(index) {
